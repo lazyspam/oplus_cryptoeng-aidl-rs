@@ -45,7 +45,14 @@ impl Hal {
         let req = match parse(&request) {
             Ok(r) => r,
             Err(e) => {
-                loge!("parse error: {:?}", e);
+                loge!(
+                    "parse error: {:?} (uid {} pid {}, {} bytes, head {:02x?})",
+                    e,
+                    binder::ThreadState::get_calling_uid(),
+                    binder::ThreadState::get_calling_pid(),
+                    request.len(),
+                    &request[..request.len().min(16)]
+                );
                 return Ok(vec![]);
             }
         };
@@ -77,6 +84,12 @@ impl Hal {
             MethodType::CeCmdWidevineSupport => self.handle_widevine_support(req.as_ref()),
             MethodType::CeCmdCryptoSupport => self.handle_crypto_support(req.as_ref()),
             MethodType::CeCmdEngineer => self.handle_engineer(req.as_ref()),
+            MethodType::CeCmdGatekeeperLog => {
+                // one-way: gatekeeperd ignores the reply, only the binder status counts
+                let text = req.body().split(|b| *b == 0).next().unwrap_or_default();
+                logi!("gatekeeperd: {}", String::from_utf8_lossy(text));
+                Vec::new()
+            }
             MethodType::CeCmdRunFindphoneGetMemberFromRpmb => {
                 self.handle_findphone_rpmb_get(req.as_ref())
             }

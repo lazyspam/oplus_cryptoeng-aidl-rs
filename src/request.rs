@@ -16,12 +16,18 @@ pub struct Standard;
 pub trait CryptoengRequest: std::fmt::Debug {
     fn method_type(&self) -> MethodType;
     fn get_param(&self, param_type: MethodParamType) -> Result<Parameter>;
+
+    /// Bytes after a native command's 4-byte code; empty for standard commands.
+    fn body(&self) -> &[u8] {
+        &[]
+    }
 }
 
 #[derive(Debug, Clone)]
 pub struct Request<T> {
     method_type: MethodType,
     params: HashMap<MethodParamType, Vec<u8>>,
+    body: Vec<u8>,
     _marker: std::marker::PhantomData<T>,
 }
 
@@ -32,6 +38,10 @@ impl CryptoengRequest for Request<Native> {
 
     fn get_param(&self, param_type: MethodParamType) -> Result<Parameter> {
         Err(CryptoengError::MissingParameter(param_type))
+    }
+
+    fn body(&self) -> &[u8] {
+        &self.body
     }
 }
 
@@ -76,7 +86,9 @@ pub fn parse(data: &[u8]) -> Result<Box<dyn CryptoengRequest>> {
 
 fn detect_method_type(data: &[u8]) -> MethodType {
     let little_endian = i32::from_le_bytes([data[0], data[1], data[2], data[3]]);
-    if (0..=100).contains(&little_endian) {
+    if (0..=100).contains(&little_endian)
+        || little_endian == MethodType::CeCmdGatekeeperLog.code()
+    {
         MethodType::from(little_endian)
     } else {
         MethodType::from(i32::from_be_bytes([data[0], data[1], data[2], data[3]]))
@@ -88,6 +100,7 @@ impl Request<Native> {
         Ok(Self {
             method_type: detect_method_type(data),
             params: HashMap::new(),
+            body: data[4..].to_vec(),
             _marker: std::marker::PhantomData,
         })
     }
@@ -165,6 +178,7 @@ impl Request<Standard> {
         Ok(Self {
             method_type,
             params,
+            body: Vec::new(),
             _marker: std::marker::PhantomData,
         })
     }

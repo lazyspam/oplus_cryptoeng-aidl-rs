@@ -16,6 +16,8 @@ pub enum MethodType {
     CeCmdWidevineSupport = 59,
     CeCmdCryptoSupport = 60,
     CeCmdEngineer = 90,
+    // gatekeeperd's "sendlogtocrypt": 1001 little-endian, then up to 96 bytes of text
+    CeCmdGatekeeperLog = 1001,
 
     CeCmdRunFindphoneGetMemberFromRpmb = 2014,
     CeCmdRunFindphoneResetRpmb = 2015,
@@ -103,6 +105,7 @@ impl MethodType {
             MethodType::CeCmdWidevineSupport => 59,
             MethodType::CeCmdCryptoSupport => 60,
             MethodType::CeCmdEngineer => 90,
+            MethodType::CeCmdGatekeeperLog => 1001,
 
             MethodType::CeCmdRunFindphoneGetMemberFromRpmb => 2014,
             MethodType::CeCmdRunFindphoneResetRpmb => 2015,
@@ -174,7 +177,7 @@ impl MethodType {
     }
 
     pub fn is_native(&self) -> bool {
-        self.code() <= 100
+        self.code() <= 100 || *self == MethodType::CeCmdGatekeeperLog
     }
 
     pub fn to_be_bytes(self) -> [u8; 4] {
@@ -200,6 +203,7 @@ impl From<i32> for MethodType {
             59 => MethodType::CeCmdWidevineSupport,
             60 => MethodType::CeCmdCryptoSupport,
             90 => MethodType::CeCmdEngineer,
+            1001 => MethodType::CeCmdGatekeeperLog,
 
             2014 => MethodType::CeCmdRunFindphoneGetMemberFromRpmb,
             2015 => MethodType::CeCmdRunFindphoneResetRpmb,
